@@ -8,6 +8,29 @@ Perfis de teste de carga com **k6**, organizados para responder perguntas difere
 
 Muita equipe roda "um teste de carga" com um único número de usuários e conclui que o sistema "aguenta". Esse projeto mostra o outro jeito: um perfil por pergunta, limites (thresholds) declarados no código e uma jornada realista em vez de um endpoint isolado.
 
+## Como funciona
+
+```mermaid
+flowchart LR
+    P[perfis.js: estágios e limites] --> T[teste.js: jornada de compra]
+    C[config.js: alvo e trava de segurança] --> T
+    T -->|requisições| A[mock-api: latência cresce e acima do limite responde 503]
+    T --> M[métricas do k6]
+    M --> L{Limites atendidos?}
+    L -->|Sim| OK[Aprovado]
+    L -->|Não| NOK[Reprovado: código de saída diferente de zero]
+    M --> J[resultados/perfil.json]
+```
+
+A jornada tem três etapas agrupadas (lista, produto, pedido). Cada perfil muda só o formato da carga; os limites de aprovação ficam declarados no código.
+
+## Valor para a rotina de qualidade
+
+- Cada perfil responde uma pergunta diferente, em vez de um único número de usuários.
+- Os limites de aprovação ficam versionados, então o critério "passou" não depende de quem olha o gráfico.
+- A trava de alvo remoto impede apontar carga para um sistema sem autorização.
+- Roda em qualquer máquina, sem depender de ambiente de terceiros.
+
 ## O que tem
 
 | Parte | O que faz |
@@ -76,6 +99,19 @@ Máquina de desenvolvimento, k6 v2.3.0, API fictícia com limite de 30 requisiç
 | estresse | 20% da duração | 11.539 | 7,32% | 92 ms | 200 |
 | pico | 30% da duração | 7.570 | 3,36% | 93 ms | 150 |
 | resistencia | 3% da duração | 1.450 | 0,00% | 43 ms | 10 |
+
+### Exemplo de resultado (smoke, resumo gravado pelo teste)
+
+```json
+{
+  "perfil": "smoke",
+  "requisicoes": 79,
+  "taxaFalha": 0,
+  "duracaoMs": { "media": 30.21, "p95": 42.32, "p99": 42.89 },
+  "usuariosVirtuaisMax": 1,
+  "limites": "todos atendidos (falha < 1%, p95 < 400 ms, p99 < 800 ms, pedidos criados > 99%)"
+}
+```
 
 O que isso mostra, e o que não mostra:
 
